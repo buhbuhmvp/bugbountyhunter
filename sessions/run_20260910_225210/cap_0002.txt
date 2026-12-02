@@ -1,0 +1,1 @@
+FINDING: sqli_error — http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%20--&

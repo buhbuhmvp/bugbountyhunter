@@ -1,0 +1,100 @@
+PROPRIETARY SOFTWARE LICENCE AND TERMS OF USE
+BugBountyHunter — authorised-scope web security scanner
+Copyright (c) 2026 Matthew Vinson. All rights reserved.
+
+THIS IS NOT OPEN-SOURCE SOFTWARE. This program is licensed, not sold.
+
+================================================================================
+AUTHORISED USE ONLY — THIS TERM IS THE LICENCE
+================================================================================
+This software may be used ONLY against systems that you own, or for which you
+hold written authorisation to test. That includes, and is limited to: your own
+machines and networks, engagements where a signed authorisation or statement of
+work is in place, and bug-bounty programs whose published scope covers the
+target and the technique used.
+
+Using this software against any other system may breach the Computer Fraud and
+Abuse Act, the UK Computer Misuse Act, equivalent legislation in your
+jurisdiction, and the terms of your internet service provider — and it is a
+breach of this licence. The authorisation obligation rests entirely on you. The
+licensor grants no authority over any third-party system and cannot grant one.
+
+================================================================================
+1. LICENCE GRANT
+================================================================================
+Subject to payment of any applicable fee and to the terms below, you are granted
+a non-exclusive, non-transferable, revocable licence to install and use
+BugBountyHunter on the number of devices or seats you have paid for.
+
+2. RESTRICTIONS
+================================================================================
+You may NOT:
+  (a) copy, publish, distribute, sublicense, rent, lease, lend or sell this
+      software, or make it available to any third party;
+  (b) reverse engineer, decompile, disassemble, unpack, extract or otherwise
+      attempt to derive the source code, except to the extent such restriction
+      is prohibited by applicable law;
+  (c) modify, translate, adapt or create derivative works from the software;
+  (d) remove, obscure or alter any copyright notice, licence notice, attribution
+      or digital signature contained in the software;
+  (e) remove, disable or bypass the authorised-use banner, the scope controls,
+      or any other safety notice in the interface, reports or logs;
+  (f) use the software to attack, disrupt or gain unauthorised access to any
+      system, or to intercept traffic not belonging to you;
+  (g) permit any third party to use the software to do any of the above.
+
+3. NO EXPLOITATION, NO GUARANTEE OF FINDINGS
+================================================================================
+The software performs benign, non-destructive probes and reports candidates.
+A finding is a CANDIDATE, not a confirmed vulnerability: you must verify every
+finding yourself before reporting it or acting on it. The software is not a
+substitute for professional judgement or for the rules of the program you are
+testing, and a false positive in a report can cost you a program relationship.
+
+4. OWNERSHIP
+================================================================================
+The software, its source code, its user interface and its documentation remain
+the exclusive property of Matthew Vinson. No title or ownership is transferred.
+
+5. YOUR DATA AND YOUR REPORTS
+================================================================================
+Scan results, captured evidence and reports are stored on your own machine. The
+licensor has no access to them. You are responsible for handling target data
+lawfully, for redacting anything you must not retain, and for your own backup.
+
+6. THIRD-PARTY COMPONENTS
+================================================================================
+See THIRD-PARTY-NOTICES.txt. Note in particular that the optional graphical
+interface is built on a GPL-licensed binding; read that file before distributing
+this application commercially.
+
+7. NO WARRANTY
+================================================================================
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. THE LICENSOR DOES NOT WARRANT THAT IT WILL FIND ANY PARTICULAR ISSUE,
+THAT IT IS ERROR-FREE, OR THAT ITS USE WILL NOT AFFECT A TARGET SYSTEM.
+
+8. LIMITATION OF LIABILITY
+================================================================================
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE LICENSOR SHALL NOT BE LIABLE FOR ANY
+INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR ANY
+LOSS OF PROFITS, REVENUE, DATA, REPUTATION OR BUSINESS INTERRUPTION, ARISING OUT
+OF OR RELATED TO THIS SOFTWARE OR TO ITS USE AGAINST ANY SYSTEM. THE LICENSOR'S
+TOTAL AGGREGATE LIABILITY SHALL NOT EXCEED THE AMOUNT YOU PAID FOR THE LICENCE
+IN THE TWELVE MONTHS PRECEDING THE CLAIM.
+
+9. INDEMNITY
+================================================================================
+You agree to indemnify and hold the licensor harmless against any claim,
+penalty, loss or expense arising from your use of the software against any
+system, including any claim that your testing was unauthorised.
+
+10. TERMINATION
+================================================================================
+This licence terminates immediately if you breach any term. On termination you
+must stop using the software and delete all copies.
+
+11. GOVERNING LAW
+================================================================================
+This licence is governed by the laws of the licensor's principal place of
+business, without regard to conflict-of-law rules.

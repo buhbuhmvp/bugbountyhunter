@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Validation proof #1 — SQL error signature on input (possible SQL injection)</title><style>body{background:#0b0f14;color:#e6edf3;font:13px/1.55 Consolas,monospace;margin:0;
+padding:20px}h1{font-size:17px;color:#00ff8c;margin:0 0 3px}h2{font-size:13px;color:#f0a500;
+margin:20px 0 6px;text-transform:uppercase;letter-spacing:.06em}.meta{color:#93a4b8;
+font-size:11.5px;margin-bottom:10px}.box{border:1px solid #2a3341;border-radius:8px;
+padding:10px 12px;background:#121821;margin:8px 0}pre{white-space:pre-wrap;
+word-break:break-all;margin:6px 0 0}.hit{border-color:#f85149}mark{background:#7a1010;
+color:#fff;padding:0 2px}.ok{border-color:#00ff8c}.tag{display:inline-block;
+border:1px solid #00ff8c;color:#00ff8c;border-radius:20px;padding:1px 9px;font-size:10.5px}
+.bad{display:inline-block;border:1px solid #f85149;color:#f85149;border-radius:20px;
+padding:1px 9px;font-size:10.5px}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #2a3341;padding:5px 8px;text-align:left;font-size:12px}
+th{color:#93a4b8;font-weight:600}</style>  <meta name="description" content="Validation proof #1 — SQL error signature on input (possible SQL injection) 🛡 Proof of validation — #1 SQL error signature on input (possible SQL injection)…">
+  <meta property="og:description" content="Validation proof #1 — SQL error signature on input (possible SQL injection) 🛡 Proof of validation — #1 SQL error signature on input (possible SQL injection)…">
+  <meta name="twitter:card" content="summary">
+  <meta property="og:title" content="Validation proof #1 — SQL error signature on input (possible SQL injection)">
+  <meta name="robots" content="index,follow">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "headline": "Validation proof #1 — SQL error signature on input (possible SQL injection)", "description": "Validation proof #1 — SQL error signature on input (possible SQL injection) 🛡 Proof of validation — #1 SQL error signature on input (possible SQL injection)…", "inLanguage": "en"}</script>
+</head><body>
+<h1>&#128737; Proof of validation — #1 SQL error signature on input (possible SQL injection)</h1>
+<div class="meta">Generated 2026-09-12 22:37:01 by BugBountyHunter &#183; authorized testing only</div>
+<table><tr><th>Target</th><td>http://127.0.0.1:8138</td></tr><tr><th>Affected URL</th><td>http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%20--&amp;q=%27</td></tr><tr><th>Weakness</th><td>? — unclassified</td></tr><tr><th>Severity</th><td>HIGH / CVSS 9.8 Critical</td></tr><tr><th>Attack path</th><td>Attacker injects SQL through the parameter; the leaked engine error confirms the query is concatenated, so data can be extracted (or modified) beyond the intended rows.</td></tr><tr><th>Verdict</th><td><span class="tag">FIX CONFIRMED</span> marker &quot;username=&#x27;x&#x27; UNION SELECT 1,2,3 --&quot; returned by the endpoint on re-test, and the fixed path is clean</td></tr></table>
+<h2>1 &#183; Exploit / validation code</h2>
+<div class="box"><b>Payload sent (benign marker)</b><pre>username=&#x27;x&#x27; UNION SELECT 1,2,3 --, &#x27;</pre></div>
+<div class="box"><b>Reproduce with curl</b><pre>curl -s -i 'http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%20--&amp;q=%27'</pre></div>
+<h2>2 &#183; Response evidence</h2>
+<div class="box hit"><b>Response from the affected endpoint</b> — HTTP 200, 2237 bytes<pre>…&gt;UNION injection - error (info leak)&lt;/b&gt;&lt;p&gt;&lt;code&gt;SELECT id,username,email FROM users WHERE &amp;#x27;&lt;/code&gt;&lt;/p&gt;&lt;div class=&#x27;err&#x27;&gt;unrecognized token: &amp;quot;&amp;#x27;&amp;quot;&lt;/div&gt;&lt;div class=&#x27;tip&#x27;&gt;&lt;b&gt;Try these (click to load):&lt;/b&gt;&lt;br&gt;&lt;a href=&#x27;/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%20--&#x27;&gt;<mark>username=&#x27;x&#x27; UNION SELECT 1,2,3 --</mark>&lt;/a&gt;&lt;br&gt;&lt;a href=&#x27;/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2Csecret%20FROM%20users%20--&#x27;&gt;username=&#x27;x&#x27; UNION SELECT 1,2,secret FROM users --&lt;/a&gt;&lt;br&gt;&lt;a href=&#x27;/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%2C4%20--&#x27;&gt;username=&#x27;x&#x27; UNION SELECT 1,2,3,4 --&lt;/a&gt; (deliberate column-count error)&lt;/div&gt;&lt;div class=&#x27;tip&#x27;&gt;The error tells you the column count is wrong. Adjust 1,2,3 until it stops complaining.&lt;/div&gt;&lt;/div&gt;&lt;p class=&#x27;foot&#x27;&gt;Binds to 127.0.0.1 only. Learn here, not on the internet. No real targets, ever.&lt;/p&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;</pre></div><div class="box"><b>Response from the _fixed endpoint (same probe)</b> — HTTP 404, 1493 bytes<pre>&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&#x27;utf-8&#x27;&gt;&lt;title&gt;VulnLab - 404&lt;/title&gt;[…style removed…]&lt;/head&gt;&lt;body&gt;&lt;div class=&#x27;wrap&#x27;&gt;&lt;h1&gt;VulnLab&lt;/h1&gt;&lt;p style=&#x27;color:#6b7f92&#x27;&gt;local vulnerable-app lab - &lt;a href=&#x27;/&#x27;&gt;challenges&lt;/a&gt;&lt;/p&gt;&lt;div class=&#x27;card&#x27;&gt;&lt;b&gt;Not found&lt;/b&gt;&lt;p&gt;/sqli_union_fixed&lt;/p&gt;&lt;/div&gt;&lt;p class=&#x27;foot&#x27;&gt;Binds to 127.0.0.1 only. Learn here, not on the internet. No real targets, ever.&lt;/p&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<h2>3 &#183; Verdict</h2>
+<div class="box hit"><span class="tag">FIX CONFIRMED</span><div class="meta">marker &quot;username=&#x27;x&#x27; UNION SELECT 1,2,3 --&quot; returned by the endpoint on re-test, and the fixed path is clean</div></div>
+<div class="meta">Payloads are benign markers: they reveal whether input is handled
+unsafely. No exploitation, no modification, no data extraction was performed.</div>
+</body></html>

@@ -1,0 +1,5 @@
+file 'E:/Projects/BugBountyHunter/proofs/cmdi_1752.png'
+duration 3
+file 'E:/Projects/BugBountyHunter/proofs/xss_reflect_2369.png'
+duration 3
+file 'E:/Projects/BugBountyHunter/proofs/xss_reflect_2369.png'

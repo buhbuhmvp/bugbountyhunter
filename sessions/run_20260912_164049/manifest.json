@@ -1,0 +1,26 @@
+{
+  "target": "http://127.0.0.1:8138",
+  "started": "2026-09-12 16:40:49",
+  "finished": "2026-09-12 16:40:50",
+  "tool": "BugBountyHunter session recorder",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "ffmpeg": "C:\\Program Files (x86)\\ImageMagick-7.0.10-Q8\\ffmpeg.exe",
+  "clip": "",
+  "captures": [
+    {
+      "index": 1,
+      "kind": "page",
+      "label": "http://127.0.0.1:8138",
+      "url": "http://127.0.0.1:8138",
+      "file": "shots/001_page_http_127.0.0.1_8138.png",
+      "frame": "E:\\Projects\\BugBountyHunter\\sessions\\run_20260912_164049\\frames\\001.png",
+      "finding_key": "",
+      "marker": "",
+      "captured": "2026-09-12 16:40:50",
+      "bytes": 45250
+    }
+  ],
+  "note": "Every image is a render of a URL the scanner requested \u2014 no screen capture, no user data. Benign markers only.",
+  "findings": 7,
+  "stills": 0
+}

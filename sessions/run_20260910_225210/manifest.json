@@ -1,0 +1,62 @@
+{
+  "target": "http://127.0.0.1:8138",
+  "started": "2026-09-10 22:52:10",
+  "finished": "2026-09-10 22:52:17",
+  "tool": "BugBountyHunter session recorder",
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "ffmpeg": "C:\\Program Files (x86)\\ImageMagick-7.0.10-Q8\\ffmpeg.exe",
+  "clip": "scan.mp4",
+  "captures": [
+    {
+      "index": 1,
+      "kind": "page",
+      "label": "http://127.0.0.1:8138",
+      "url": "http://127.0.0.1:8138",
+      "file": "shots/001_page_http_127.0.0.1_8138.png",
+      "frame": "E:\\Projects\\BugBountyHunter\\sessions\\run_20260910_225210\\frames\\001.png",
+      "finding_key": "",
+      "marker": "",
+      "captured": "2026-09-10 22:52:11",
+      "bytes": 45250
+    },
+    {
+      "index": 2,
+      "kind": "finding",
+      "label": "sqli_error_http_127.0.0.1_8138_sqli",
+      "url": "http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%20--&q=%27",
+      "file": "shots/002_finding_sqli_error_http_127.0.0.1_8138_sqli.png",
+      "frame": "E:\\Projects\\BugBountyHunter\\sessions\\run_20260910_225210\\frames\\002.png",
+      "finding_key": "sqli_error",
+      "marker": "",
+      "captured": "2026-09-10 22:52:12",
+      "bytes": 34946
+    },
+    {
+      "index": 3,
+      "kind": "finding",
+      "label": "sqli_error_http_127.0.0.1_8138_sqli",
+      "url": "http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2Csecret%20FROM%20users%20--&q=%27",
+      "file": "shots/003_finding_sqli_error_http_127.0.0.1_8138_sqli.png",
+      "frame": "E:\\Projects\\BugBountyHunter\\sessions\\run_20260910_225210\\frames\\003.png",
+      "finding_key": "sqli_error",
+      "marker": "",
+      "captured": "2026-09-10 22:52:14",
+      "bytes": 34946
+    },
+    {
+      "index": 4,
+      "kind": "finding",
+      "label": "sqli_error_http_127.0.0.1_8138_sqli",
+      "url": "http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%2C4%20--&q=%27",
+      "file": "shots/004_finding_sqli_error_http_127.0.0.1_8138_sqli.png",
+      "frame": "E:\\Projects\\BugBountyHunter\\sessions\\run_20260910_225210\\frames\\004.png",
+      "finding_key": "sqli_error",
+      "marker": "",
+      "captured": "2026-09-10 22:52:16",
+      "bytes": 34946
+    }
+  ],
+  "note": "Every image is a render of a URL the scanner requested \u2014 no screen capture, no user data. Benign markers only.",
+  "findings": 3,
+  "stills": 3
+}

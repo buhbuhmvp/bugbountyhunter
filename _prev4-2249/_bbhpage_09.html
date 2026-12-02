@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+    body{background:#0b0f14;color:#e6edf3;font:13px/1.5 Consolas,monospace;margin:0;padding:18px}
+    h1{font-size:16px;color:#00ff8c;margin:0 0 4px}
+    .meta{color:#93a4b8;font-size:11.5px;margin-bottom:12px}
+    .box{border:1px solid #2a3341;border-radius:8px;padding:10px;margin:8px 0;background:#121821}
+    .lbl{color:#f0a500;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+    pre{white-space:pre-wrap;word-break:break-all;margin:6px 0 0}
+    .big{border-color:#00ff8c}
+    .tag{display:inline-block;border:1px solid #58a6ff;color:#58a6ff;border-radius:20px;
+         padding:1px 9px;font-size:10.5px}
+    </style>  <title>📷 BugBountyHunter — scan step 9</title>
+  <meta name="description" content="📷 BugBountyHunter — scan step 9 Step crawl Target: http://127.0.0.1:8138 Captured: 2026-09-12 22:47:36 URL the scan requested…">
+  <meta property="og:description" content="📷 BugBountyHunter — scan step 9 Step crawl Target: http://127.0.0.1:8138 Captured: 2026-09-12 22:47:36 URL the scan requested…">
+  <meta name="twitter:card" content="summary">
+  <meta property="og:title" content="📷 BugBountyHunter — scan step 9">
+  <meta name="robots" content="index,follow">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "headline": "📷 BugBountyHunter — scan step 9", "description": "📷 BugBountyHunter — scan step 9 Step crawl Target: http://127.0.0.1:8138 Captured: 2026-09-12 22:47:36 URL the scan requested…", "inLanguage": "en"}</script>
+</head><body>
+    <h1>&#128247; BugBountyHunter &mdash; scan step 9</h1>
+    <div class="meta">Step <span class="tag">crawl</span>
+      &nbsp; Target: http://127.0.0.1:8138 &nbsp; Captured: 2026-09-12 22:47:36</div>
+    <div class="box big"><div class="lbl">URL the scan requested</div><pre>http://127.0.0.1:8138/sqli_union?q=username%3D%27x%27%20UNION%20SELECT%201%2C2%2C3%20--</pre></div>
+    <div class="box"><div class="lbl">Response</div><pre>HTTP 200 &middot; 2366 bytes &middot; 0 ms &middot; text/html; charset=utf-8</pre></div>
+    <div class="box"><div class="lbl">Server</div><pre>BaseHTTP/0.6 Python/3.14.3</pre></div><div class="box"><div class="lbl">Content-Type</div><pre>text/html; charset=utf-8</pre></div>
+    <div class="box"><div class="lbl">What the scanner saw (first 1200 chars of the body)</div><pre>&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&#x27;utf-8&#x27;&gt;&lt;title&gt;VulnLab - SQLi #2 - UNION&lt;/title&gt;&lt;style&gt;
+body{font-family:system-ui,sans-serif;background:#0f1419;color:#e6edf3;margin:0;padding:20px}
+.wrap{max-width:860px;margin:0 auto}
+h1{color:#e6b450}
+.card{background:#161d26;border:1px solid #2a3542;border-radius:12px;padding:16px;margin:14px 0}
+.bad{border-left:4px solid #c0392b}
+.good{border-left:4px solid #2e9e6b}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+td,th{border:1px solid #2a3542;padding:6px 10px;text-align:left;font-size:14px}
+input{background:#0b0f14;border:1px solid #2a3542;color:#e6edf3;border-radius:6px;padding:8px}
+button{background:#2e9e6b;border:0;color:#06281a;font-weight:700;border-radius:6px;padding:8px 14px;cursor:pointer}
+a{color:#58a6ff}
+.err{background:#2b1111;border:1px solid #c0392b;color:#ffb3b3;padding:10px;border-radius:8px;font-family:monospace;wh</pre></div>
+    <div class="box"><div class="lbl">What the scan then did with this page</div><pre>probed query params: q; in-page links queued: 2</pre></div>
+    <div class="meta">Rendered from the scanner's own recorded request/response data &mdash; no screen
+    capture, no user data, nothing modified.</div>
+    </body></html>

@@ -1,0 +1,392 @@
+"""Pre-test / control / trigger proof for each finding.
+
+Three requests, deliberately:
+
+  Stage 1  PRE-TEST   the URL as a normal user requests it, no payload. The reference point.
+  Stage 2  CONTROL    the same parameter carrying a HARMLESS value (alphanumeric only).
+                      Expected: behaves like the pre-test, i.e. does NOT trigger.
+  Stage 3  TRIGGER    the parameter carrying the scan's own payload. Expected: triggers.
+
+Why stage 2 matters: a reflected string in a response proves nothing on its own. If the marker also
+appears when a harmless value is sent, the "finding" is echoing, not escaping failure. Stage 2 is
+what converts an observation into a causal claim -- and it is what a reviewer will ask for.
+
+Verdicts are deliberately conservative:
+  TRIGGERED      trigger matched the vulnerability signature AND control did not
+  INCONCLUSIVE   both matched -- the marker is not payload-specific
+  NOT REPRODUCED stage 3 did not match this time (non-deterministic, session, or state dependent)
+
+Nothing here is destructive: the probes are the scan's own benign markers, no data is modified or
+exfiltrated. Values are read from responses only.
+"""
+import datetime
+import html
+import os
+import re
+import sys
+import urllib.parse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+ERROR_SIGS = [
+    (r"you have an error in your sql syntax", "MySQL syntax error"),
+    (r"warning\s*:?\s*mysqli?_", "PHP mysqli warning"),
+    (r"unclosed quotation mark", "MSSQL unclosed quote"),
+    (r"quoted string not properly terminated", "Oracle unclosed quote"),
+    (r"ora-\d{5}", "Oracle error code"),
+    (r"pg_query\(\)|postgresql.{0,20}error", "PostgreSQL error"),
+    (r"sqlite3?\.(operational|programming)error", "SQLite error"),
+    (r"syntax error at or near", "SQL syntax error at position"),
+]
+TRAVERSAL_SIGS = [
+    (r"root:x:0:0", "/etc/passwd content"),
+    (r"\[boot loader\]", "boot.ini content"),
+    (r"\[extensions\]", "win.ini content"),
+    (r"daemon:x:1:1", "/etc/passwd content"),
+]
+CMD_SIGS = [
+    (r"uid=\d+\([\w-]+\)\s+gid=\d+", "id command output"),
+    (r"volume serial number", "dir command output"),
+    (r"^\s*Microsoft Windows \[Version", "ver command output"),
+]
+
+CONTROL_VALUE = "bbhcontrol1234"      # alphanumeric only: cannot be a metacharacter payload
+
+
+def split_params(url):
+    """(base_without_query, {param: [values]}, fragments)"""
+    p = urllib.parse.urlsplit(url)
+    q = urllib.parse.parse_qs(p.query, keep_blank_values=True)
+    base = urllib.parse.urlunsplit((p.scheme, p.netloc, p.path, "", ""))
+    return base, q
+
+
+def with_params(url, params, value_for_all=None):
+    p = urllib.parse.urlsplit(url)
+    q = dict((k, v[:]) for k, v in params.items())
+    if value_for_all is not None:
+        q = dict((k, [value_for_all]) for k in params)
+    return urllib.parse.urlunsplit(
+        (p.scheme, p.netloc, p.path, urllib.parse.urlencode(q, doseq=True), p.fragment))
+
+
+def signature(key, body, payload):
+    """Does this response show the vulnerability signature for this finding class?"""
+    k = (key or "").lower()
+    b = body or ""
+    if "sql" in k:
+        for rx, name in ERROR_SIGS:
+            if re.search(rx, b, re.I | re.M):
+                return True, "SQL error signature: %s" % name
+        return False, "no SQL error signature in the response body"
+    if "traversal" in k or "lfi" in k or "path" in k:
+        for rx, name in TRAVERSAL_SIGS:
+            if re.search(rx, b, re.I | re.M):
+                return True, "file content signature: %s" % name
+        return False, "no file-content signature in the response body"
+    if "cmd" in k or "inject" in k and "command" in k:
+        for rx, name in CMD_SIGS:
+            if re.search(rx, b, re.I | re.M):
+                return True, "command output signature: %s" % name
+        return False, "no command-output signature in the response body"
+    # reflected classes (xss, redirect, ssti): the payload/marker must come back
+    if payload:
+        if payload in b:
+            return True, "payload returned verbatim (unescaped) in the response"
+        for variant in ("&lt;", "\\u003c", "&#60;", "%3C"):
+            if payload[:12] in b and variant in b:
+                return False, "payload present but appears encoded/escaped"
+    return False, "payload not found in the response body"
+
+
+def differential(ctl_body, trg_body, sent_value):
+    """Compare control vs trigger AFTER removing the sent value from both.
+
+    This is the test that separates the three cases a reflection-based finding can be in:
+      * pure echo          -> bodies identical once the value is factored out: no effect at all
+      * payload-specific    -> bodies differ: something happened beyond reflection
+    Reporting "no error signature" as "NOT REPRODUCED" would be misleading when the bodies
+    demonstrably differ, so the verdict wording below distinguishes these cases explicitly.
+    """
+    def norm(b, v):
+        s = b or ""
+        for form in ({v, urllib.parse.quote(v, safe=""), urllib.parse.quote_plus(v),
+                      html.escape(v)} if v else set()):
+            if form:
+                s = s.replace(form, "\u00abVALUE\u00bb")
+        s = re.sub(r"\s+", " ", s).strip()
+        return s
+    a = norm(ctl_body, CONTROL_VALUE)
+    b = norm(trg_body, sent_value)
+    if a == b:
+        return "identical", "identical once values are factored out (pure echo, no effect beyond reflection)"
+    # quantify: how much of the difference is explained by length alone
+    ratio = abs(len(a) - len(b)) / float(max(1, max(len(a), len(b))))
+    if ratio < 0.01:
+        return "trivial", "differ only trivially (%.2f%% length delta) - consistent with echo" % (ratio * 100)
+    return "differs", "bodies differ beyond the echoed value (%.1f%% length delta) - payload-specific effect" % (ratio * 100)
+
+
+def _stage(label, url, key, payload, req, emit):
+    st = {"stage": label, "url": url, "status": None, "bytes": 0, "ms": 0,
+          "body": "", "sig": False, "why": "", "error": ""}
+    try:
+        r = req(url, timeout=10)
+        body = (r.get("body") or b"").decode("utf-8", "ignore")
+        st["status"] = r.get("status")
+        st["bytes"] = len(r.get("body") or b"")
+        st["ms"] = r.get("ms") or 0
+        st["body"] = body
+        hit, why = signature(key, body, payload)
+        st["sig"], st["why"] = hit, why
+    except Exception as e:
+        st["error"] = str(e)[:160]
+        st["why"] = "request failed: %s" % st["error"]
+    emit("    %-9s HTTP %s  %6d bytes  %s" % (label, st["status"], st["bytes"], st["why"]))
+    return st
+
+
+def triple_test(f, req, emit=print):
+    """Run pre-test / control / trigger for one finding. Returns the record with a verdict."""
+    url = str(f.get("url") or "")
+    key = str(f.get("key") or "")
+    base, params = split_params(url)
+    payload = ""
+    for vals in params.values():
+        for v in vals:
+            if len(v) > len(payload) and not v.isalnum():
+                payload = v
+    emit("  [%s] %s" % (key or "finding", url[:110]))
+    if not params:
+        # no parameter to vary: the pre-test IS the request, and stages 2/3 do not apply
+        pre = _stage("PRE-TEST", url, key, "", req, emit)
+        rec = {"key": key, "url": url, "stages": [pre], "verdict": "NOT APPLICABLE",
+               "note": "this finding is not carried by a request parameter, so a control value "
+                       "cannot be varied; the trigger/control pair does not apply to it."}
+        emit("    verdict: NOT APPLICABLE (no request parameter to vary)")
+        return rec
+    pre = _stage("PRE-TEST", base, key, "", req, emit)   # the page before any injection
+    ctl = _stage("CONTROL", with_params(url, params, CONTROL_VALUE), key, "", req, emit)
+    trg = _stage("TRIGGER", with_params(url, params, payload or CONTROL_VALUE), key, payload, req, emit)
+    diff_class, diff_note = differential(ctl["body"], trg["body"], payload or CONTROL_VALUE)
+    if trg["status"] in (404, 410):
+        verdict = "PATH NOT LIVE"
+        note = ("the recorded URL now returns HTTP %s, so the original request cannot be "
+                "reproduced at this path (stale route, or the scan recorded a derived URL)."
+                % trg["status"])
+    elif trg["sig"] and not ctl["sig"]:
+        verdict = "TRIGGERED"
+        note = "the payload triggered the signature and the harmless control value did not."
+    elif trg["sig"] and ctl["sig"]:
+        verdict = "INCONCLUSIVE"
+        note = "the control value matched too, so this marker is not payload-specific."
+    elif diff_class == "differs":
+        verdict = "DIFFERENTIAL (UNPROVEN)"
+        note = ("no signature matched, but %s. That is a lead, not a proof - confirm by hand "
+                "before reporting." % diff_note)
+    elif diff_class in ("identical", "trivial"):
+        verdict = "NOT REPRODUCED"
+        note = ("control and trigger are equivalent once the sent value is factored out: %s. "
+                "The marker is reflected by the page, not exploited." % diff_note)
+    else:
+        verdict = "INCONCLUSIVE"
+        note = "unexpected comparison state."
+    rec_out = {"key": key, "title": f.get("title") or "", "url": url, "payload": payload,
+               "stages": [pre, ctl, trg], "verdict": verdict, "note": note,
+               "diff_class": diff_class, "diff_note": diff_note}
+    emit("    differential: %s" % diff_note)
+    emit("    verdict: %s - %s" % (verdict, note))
+    return rec_out
+
+
+URL_RX = re.compile(r"https?://[^\s\"'<>()\\]+")
+APIPATH_RX = re.compile(r"/(?:api|v\d+|graphql|rest)[A-Za-z0-9_\-/.]{0,80}")
+JSONKEY_RX = re.compile(r'"([A-Za-z_][A-Za-z0-9_\-]{1,40})"\s*:')
+
+
+def nonpii_bits(body):
+    """The NON-PII data worth showing: endpoints, API paths, JSON structure.
+
+    Redaction that hides everything produces an unreadable proof. A reviewer needs the endpoint,
+    the parameter, the response shape -- none of which is personal data. Values that ARE personal
+    (emails, tokens, keys, IDs) are masked by exposure.scrub at the write boundary instead.
+    """
+    import exposure
+    b = body or ""
+    endpoints, paths = [], []
+    for m in URL_RX.finditer(b):
+        u = m.group(0).rstrip(".,;)")
+        if len(u) < 160:
+            endpoints.append(exposure.scrub(u))       # token in a query string gets masked
+    for m in APIPATH_RX.finditer(b):
+        p = m.group(0)
+        if p not in paths:
+            paths.append(p)
+    keys, seen = [], set()
+    for m in JSONKEY_RX.finditer(b):
+        k = m.group(1)
+        if k not in seen:
+            seen.add(k)
+            keys.append(k)
+    facts = []
+    low = b.lstrip()[:1]
+    if low in ("{", "["):
+        facts.append("response body is JSON (%s)" % ("array" if low == "[" else "object"))
+    if "<?xml" in b[:200]:
+        facts.append("response body is XML")
+    if b[:400].lower().find("<!doctype html") >= 0:
+        facts.append("response body is an HTML document")
+    for probe in ("swagger", "openapi", "graphql", "\"error\"", "\"message\"", "\"token\"",
+                  "\"id\"", "unauthorized", "forbidden"):
+        if probe in b.lower():
+            facts.append("body mentions %s" % probe)
+    return {"endpoints": endpoint_dedupe(endpoints)[:8], "api_paths": paths[:8],
+            "json_keys": keys[:24], "facts": facts[:8]}
+
+
+def endpoint_dedupe(items):
+    out, seen = [], set()
+    for i in items:
+        base = i.split("?")[0]
+        if base not in seen:
+            seen.add(base)
+            out.append(i)
+    return out
+
+
+def _card_html(rec, st, target, idx, stage_no):
+    import exposure
+    sev_col = {"TRIGGERED": "#f85149", "INCONCLUSIVE": "#f0a500",
+               "DIFFERENTIAL (UNPROVEN)": "#a371f7", "PATH NOT LIVE": "#8b949e",
+               "NOT REPRODUCED": "#58a6ff", "NOT APPLICABLE": "#8b949e"}.get(rec["verdict"], "#8b949e")
+    raw = st["body"] or ""
+    scrubbed = exposure.scrub(raw)                     # toggle-aware: PII masked, rest kept
+    try:
+        exps = exposure.find_exposures(raw)
+    except Exception:
+        exps = []
+    bits = nonpii_bits(raw)
+    np_html = ""
+    if any(bits[k] for k in ("endpoints", "api_paths", "json_keys", "facts")):
+        np_rows = []
+        if bits["endpoints"]:
+            np_rows.append(("Endpoints in this response",
+                            "\n".join(bits["endpoints"])))
+        if bits["api_paths"]:
+            np_rows.append(("API-style paths", ", ".join(bits["api_paths"])))
+        if bits["json_keys"]:
+            np_rows.append(("Response field names",
+                            ", ".join(bits["json_keys"])))
+        if bits["facts"]:
+            np_rows.append(("Structural facts", " · ".join(bits["facts"])))
+        np_html = '<div class="lbl" style="margin-top:14px">Non-PII data observed (safe to show)</div>'
+        np_html += "".join('<div class="box np"><div class="lbl">%s</div><pre>%s</pre></div>'
+                           % (html.escape(k), html.escape(str(v))) for k, v in np_rows)
+    if exps:
+        exp_html = '<div class="box"><div class="lbl">Personal/sensitive data classes present</div><pre>%s</pre></div>' \
+            % html.escape("; ".join("%s x%d (%s) — %s" % (e["category"], e["count"], e["severity"],
+                                                          "masked proof shown" if e.get("proof")
+                                                          else "counted only, capture off")
+                                    for e in exps))
+    else:
+        exp_html = ""
+    rows = [("What this stage is", stage_no),
+            ("Request", st["url"]),
+            ("Response", "HTTP %s &middot; %s bytes &middot; %s ms"
+                         % (st["status"], st["bytes"], st["ms"])),
+            ("Signature check", st["why"]),
+            ("Signature matched", "YES" if st["sig"] else "no"),
+            ("Differential vs control", rec.get("diff_note") or "")]
+    rows_html = "".join('<div class="box"><div class="lbl">%s</div><pre>%s</pre></div>'
+                        % (html.escape(k), html.escape(str(v))) for k, v in rows if v is not None)
+    return """<!doctype html><html><head><meta charset="utf-8"><style>
+    body{background:#0b0f14;color:#e6edf3;font:13px/1.5 Consolas,monospace;margin:0;padding:18px}
+    h1{font-size:15px;color:#00ff8c;margin:0 0 4px}
+    .meta{color:#93a4b8;font-size:11.5px;margin-bottom:10px}
+    .box{border:1px solid #2a3341;border-radius:8px;padding:10px;margin:8px 0;background:#121821}
+    .np{border-color:#2d5f8a;background:#0e1a24}
+    .lbl{color:#f0a500;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+    pre{white-space:pre-wrap;word-break:break-all;margin:6px 0 0}
+    .verdict{border:1px solid %(col)s;color:%(col)s;border-radius:20px;padding:2px 11px;
+             font-size:11px;display:inline-block}
+    </style></head><body>
+    <h1>&#129514; BugBountyHunter &mdash; exploit proof %(idx)d/3</h1>
+    <div class="meta">%(_cls)s &nbsp; Target: %(target)s &nbsp; Verdict:
+      <span class="verdict">%(verdict)s</span> &nbsp; %(when)s</div>
+    %(rows)s
+    %(np)s
+    %(exp)s
+    <div class="box"><div class="lbl">What the scanner saw (scrubbed at write boundary)</div>
+      <pre>%(body)s</pre></div>
+    <div class="box"><div class="lbl">Verdict basis</div><pre>%(note)s</pre></div>
+    </body></html>""" % {
+        "idx": idx, "col": sev_col, "target": html.escape(str(target)),
+        "verdict": html.escape(rec["verdict"]), "rows": rows_html,
+        "body": html.escape(scrubbed[:900]),
+        "np": np_html, "exp": exp_html,
+        "_cls": html.escape("%s | %s | payload: %s" % (rec["key"], rec.get("title") or "",
+                                                      (rec.get("payload") or "")[:40])),
+        "note": html.escape(rec["note"]),
+        "when": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+
+
+def capture_triple(target, findings, req, max_findings=8, emit=print):
+    """Run the triple test per finding and photograph all three stages."""
+    import bbh_shots
+    if not findings:
+        emit("no findings — nothing to prove")
+        return []
+    d = os.path.join(bbh_shots.shots_dir(), "exploit-proof")
+    try:
+        os.makedirs(d, exist_ok=True)
+    except Exception:
+        pass
+    emit("exploit proof: pre-test / control / trigger for %d finding(s)"
+         % min(len(findings), max_findings))
+    # clear last run's proof cards (same one-scan-per-gallery rule as the other capture folders)
+    for name in os.listdir(d):
+        if re.match(r"^\d{2}_.*\.png$", name) or re.match(r"^_bbhtriple_\d+_\d+\.html$", name):
+            try:
+                os.remove(os.path.join(d, name))
+            except Exception:
+                pass
+    pngs = []
+    for i, f in enumerate(findings[:max_findings], 1):
+        try:
+            rec = triple_test(f, req, emit=emit)
+        except Exception as e:
+            emit("  proof failed for finding %d: %s" % (i, str(e)[:120]))
+            continue
+        labels = ["PRE-TEST (no payload)", "CONTROL (harmless value)",
+                  "TRIGGER (the payload)"]
+        for j, st in enumerate(rec["stages"][:3], 1):
+            name = "%02d_%s_%d_%s.png" % (i, re.sub(r"\W+", "_", rec["key"] or "finding")[:24],
+                                          j, ["pretest", "control", "trigger"][j - 1])
+            out = os.path.join(d, name)
+            png, tmp = bbh_shots._render(
+                _card_html(rec, st, target, j, labels[j - 1]), out,
+                "_bbhtriple_%02d_%d.html" % (i, j))
+            if png:
+                pngs.append(png)
+                emit("    card -> %s" % name)
+                try:
+                    os.remove(tmp)          # see bbh_shots: keep HTML only when no renderer
+                except Exception:
+                    pass
+    try:
+        idx = os.path.join(d, "index.html")
+        with open(idx, "w", encoding="utf-8") as fh:
+            fh.write("<html><head><meta charset='utf-8'><title>BBH exploit proof</title>"
+                     "<style>body{background:#0b0f14;color:#e6edf3;font:13px Consolas,monospace;"
+                     "padding:16px}img{width:600px;border:1px solid #2a3341;border-radius:8px;"
+                     "margin:8px}</style></head><body><h2>Exploit proof &mdash; %s</h2>"
+                     "<p>pre-test &rarr; control &rarr; trigger, 3 cards per finding</p>"
+                     % html.escape(str(target)))
+            for p in pngs:
+                rel = os.path.basename(p)
+                fh.write("<a href='%s'><img src='%s'></a>" % (rel, rel))
+            fh.write("</body></html>")
+        emit("  proof gallery: %s" % idx)
+    except Exception:
+        pass
+    return pngs

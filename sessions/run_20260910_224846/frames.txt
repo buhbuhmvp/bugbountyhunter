@@ -1,0 +1,3 @@
+file 'E:/Projects/BugBountyHunter/sessions/run_20260910_224846/frames/001.png'
+file 'E:/Projects/BugBountyHunter/sessions/run_20260910_224846/frames/001.png'
+file 'E:/Projects/BugBountyHunter/sessions/run_20260910_224846/frames/001.png'

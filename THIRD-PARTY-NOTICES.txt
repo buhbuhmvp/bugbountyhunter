@@ -1,0 +1,66 @@
+THIRD-PARTY COMPONENTS — BugBountyHunter
+================================================================================
+
+*** ACTION REQUIRED BEFORE COMMERCIAL DISTRIBUTION: PyQt5 IS GPL v3 ***
+
+  PyQt5 (the graphical interface)
+  ------------------------------------------------------------------------------
+  `BugBountyHunter.py` builds its window with PyQt5. PyQt5 is licensed GPL v3
+  only — NOT the LGPL — unless you buy a commercial licence from Riverbank
+  Computing. Under GPL v3, DISTRIBUTING the program obliges you to convey the
+  complete corresponding source code under the same licence, and you may not
+  add terms that conflict with it.
+
+  Consequence: a closed-source, paid GUI build of BBH cannot ship while you
+  comply with PyQt5's licence. Options, most practical first:
+
+    1. PORT THE GUI TO PySide6 — the official Qt for Python binding, licensed
+       LGPL v3, API very close to PyQt5 (import rename, pyqtSignal -> Signal,
+       exec_ -> exec, QAction moves to QtGui). LGPL permits a proprietary
+       application provided Qt stays dynamically linked and replaceable and you
+       include the LGPL notice and offer the library's source.
+    2. BUY A PYAUT COMMERCIAL LICENCE and keep PyQt5.
+    3. SHIP THE CLI ONLY. The `cli` mode imports no Qt at all, so a
+       command-line product has no GPL dependency — this is the cheapest path
+       to a proprietary, sellable build today.
+    4. SHIP IT AS GPL and sell support, engagements or training.
+
+  This is a legal question and this file is not legal advice. Confirm the
+  position with a lawyer before charging money for anything that includes PyQt5.
+
+--------------------------------------------------------------------------------
+COMPONENT                              LICENCE        USED FOR
+--------------------------------------------------------------------------------
+PyQt5 (Riverbank Computing)            GPL v3         GUI (see above)
+Qt 5 (The Qt Company)                  LGPL v3 / GPL  underlying toolkit
+PyInstaller                            GPL v2 +       packaging the .exe
+  https://pyinstaller.org/             bootloader
+  The bootloader exception explicitly permits freezing proprietary apps.
+Python (PSF)                           PSF Licence    runtime
+Google Chrome (headless)               Proprietary,   evidence screenshots and
+  https://www.google.com/chrome/       Google terms   the scan recording
+  Chrome is invoked as a separate program for proof capture; it is NOT bundled
+  and is installed separately by the user. Distributing your app does not
+  redistribute Chrome, but do not imply Google endorses the product.
+
+--------------------------------------------------------------------------------
+CRYPTOGRAPHIC / GOVERNMENT DATA USED BY THE SCANNER
+--------------------------------------------------------------------------------
+  CWE catalogue (cwe_catalog.json) — generated from the MITRE CWE list.
+  MITRE's CWE terms permit use with attribution; keep the MITRE attribution and
+  the CWE IDs intact in reports (the tool already prints CWE identifiers).
+
+  CVSS v3.1 scoring — the vector-to-score formula implemented here is the FIRST
+  published specification. FIRST's CVSS terms permit reproduction in products
+  provided the specification is not altered and FIRST is credited.
+
+  If you sell reports containing CWE/CVSS identifiers, keep those notices.
+
+--------------------------------------------------------------------------------
+NO OTHER DEPENDENCIES OF NOTE
+--------------------------------------------------------------------------------
+The scanning engine uses the Python standard library (ssl, socket, urllib,
+http.client, json, re, subprocess, threading, datetime). The proof-capture and
+report modules use only stdlib plus the calls to Chrome/ffmpeg already noted.
+ffmpeg is invoked for video evidence and is NOT bundled — a machine without it
+simply produces no clip, which the tool reports rather than failing.

@@ -1,0 +1,1 @@
+FINDING: xss_reflect — http://127.0.0.1:8138/xss?name=%3Cdiv+style%3D%27position%3Afixed%3Btop%3A0%3Bleft%3A0%
